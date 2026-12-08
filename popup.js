@@ -17,6 +17,7 @@ async function load() {
   const key = (name) => (cmds.find((c) => c.name === name) || {}).shortcut || "not set";
   $("k1").textContent = key("snap-send");
   $("k2").textContent = key("snap-only");
+  $("k3").textContent = key("snap-area");
 }
 
 function save() {
@@ -41,14 +42,14 @@ $("prompt").addEventListener("input", save);
 $("modeSide").addEventListener("change", save);
 $("modeTab").addEventListener("change", save);
 
-$("snapSend").addEventListener("click", () => {
-  chrome.runtime.sendMessage({ type: "POPUP_SNAP", autoSend: true });
+// Same names as the keyboard shortcuts in manifest.json.
+const startSnap = (command) => () => {
+  chrome.runtime.sendMessage({ type: "POPUP_SNAP", command });
   window.close();
-});
-$("snapOnly").addEventListener("click", () => {
-  chrome.runtime.sendMessage({ type: "POPUP_SNAP", autoSend: false });
-  window.close();
-});
+};
+$("snapSend").addEventListener("click", startSnap("snap-send"));
+$("snapArea").addEventListener("click", startSnap("snap-area"));
+$("snapOnly").addEventListener("click", startSnap("snap-only"));
 $("changeKeys").addEventListener("click", () => {
   chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
 });

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Snap & Ask",
-  "version": "1.1.0",
-  "description": "One key: screenshot the page you're on and send it to your ChatGPT chat.",
-  "permissions": ["activeTab", "storage", "scripting", "notifications", "system.display"],
+  "version": "1.2.0",
+  "description": "Screenshot the page (or just part of it) and ask ChatGPT, from a hotkey or the right-click menu.",
+  "permissions": ["activeTab", "storage", "scripting", "notifications", "system.display", "contextMenus"],
   "host_permissions": ["https://chatgpt.com/*"],
   "background": {
     "service_worker": "background.js"
@@ -38,6 +38,10 @@
     "snap-only": {
       "suggested_key": { "default": "Alt+Shift+A" },
       "description": "Screenshot this page into ChatGPT, but let me type my own question"
+    },
+    "snap-area": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "Drag a box around part of this page and send just that to ChatGPT"
     }
   }
 }

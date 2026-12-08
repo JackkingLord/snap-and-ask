@@ -1,5 +1,6 @@
 // Snap & Ask — runs on chatgpt.com
-// Receives a screenshot, attaches it to the message box, optionally types a prompt and sends.
+// Receives a screenshot (or selected text), puts it in the message box, optionally
+// types your saved question and sends.
 
 (() => {
   if (window.__snapAndAskLoaded) return;
@@ -146,7 +147,26 @@
     return composer.tagName === "TEXTAREA" ? composer.value : composer.innerText || "";
   }
 
-  function insertText(composer, text) {
+  const squash = (s) => (s || "").replace(/\s+/g, " ").trim();
+
+  // A short bit of the text (first line, spaces squashed) to check it really
+  // landed in the message box.
+  function probeOf(text) {
+    const line = (text || "").split("\n").find((l) => l.trim()) || "";
+    return squash(line).slice(0, 40);
+  }
+
+  function hasText(composer, text) {
+    return !!composer && squash(composerText(composer)).includes(probeOf(text));
+  }
+
+  function pasteText(composer, text) {
+    const dt = new DataTransfer();
+    dt.setData("text/plain", text);
+    composer.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  }
+
+  async function insertText(composer, text) {
     if (!text) return;
     placeCaretAtEnd(composer);
     const before = composerText(composer);
@@ -159,13 +179,23 @@
       return;
     }
 
-    document.execCommand("insertText", false, addition);
-    if (!composerText(composer).includes(text)) {
-      // Fallback: paste the text instead
-      const dt = new DataTransfer();
-      dt.setData("text/plain", addition);
-      composer.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    const current = () => findComposer() || composer;
+    const landed = () => hasText(current(), text);
+
+    if (addition.includes("\n")) {
+      // Several lines (like selected text): paste them so the line breaks survive.
+      // ChatGPT may turn a long paste into a "pasted text" attachment instead, so
+      // also watch for new things appearing next to (not inside) the message box.
+      const outside = () => composerRoot(current()).querySelectorAll("*").length - current().querySelectorAll("*").length;
+      const before = outside();
+      await sleep(50); // let the editor notice the cursor moved to the end
+      pasteText(composer, addition);
+      if (await waitFor(() => landed() || outside() >= before + 3, 2000, 100)) return;
+      placeCaretAtEnd(current());
     }
+
+    document.execCommand("insertText", false, addition);
+    if (!landed()) pasteText(current(), addition); // fallback
   }
 
   function pressEnter(composer) {
@@ -174,7 +204,7 @@
     composer.dispatchEvent(new KeyboardEvent("keyup", opts));
   }
 
-  async function sendWhenReady(prompt) {
+  async function sendWhenReady(message) {
     // Wait for the upload to finish and any answer in progress to stop.
     let stableHits = 0;
     const ready = await waitFor(
@@ -195,7 +225,7 @@
     // Double-check it actually went; if not, try Enter.
     await sleep(1500);
     const composer = findComposer();
-    if (composer && prompt && composerText(composer).includes(prompt) && !isGenerating()) {
+    if (composer && probeOf(message) && hasText(composer, message) && !isGenerating()) {
       pressEnter(composer);
     }
   }
@@ -258,18 +288,32 @@
 
     (async () => {
       try {
-        toast("📸 Adding screenshot…", "info", 0);
-        const composer = await attachScreenshot(msg.dataUrl);
-        if (msg.autoSend) insertText(findComposer() || composer, msg.prompt);
+        let composer;
+        if (msg.dataUrl) {
+          toast("📸 Adding screenshot…", "info", 0);
+          composer = await attachScreenshot(msg.dataUrl);
+        } else {
+          toast("✍️ Adding your text…", "info", 0);
+          composer = await waitFor(findComposer, 25000);
+          if (!composer) throw new Error("Couldn't find the ChatGPT message box. Are you logged in?");
+        }
+
+        // Your saved question (only when auto-sending), then any selected text under it.
+        const message = [msg.prompt, msg.text].filter((s) => s && s.trim()).join("\n\n");
+        await insertText(findComposer() || composer, message);
         sendResponse({ ok: true });
 
         if (msg.autoSend) {
-          toast("⏳ Uploading… will send automatically", "info", 0);
-          await sendWhenReady(msg.prompt);
+          toast(msg.dataUrl ? "⏳ Uploading… will send automatically" : "⏳ Sending…", "info", 0);
+          await sendWhenReady(message);
           toast("✓ Sent", "ok", 2000);
         } else {
           placeCaretAtEnd(findComposer() || composer);
-          toast("Screenshot added. Type your question and hit Enter.", "ok", 4000);
+          toast(
+            msg.dataUrl ? "Screenshot added. Type your question and hit Enter." : "Text added. Type your question and hit Enter.",
+            "ok",
+            4000
+          );
         }
       } catch (err) {
         toast(err.message || String(err), "error", 7000);

@@ -11,13 +11,17 @@
     color: #111827; background: #fff;
   }
   h1 { font-size: 15px; margin: 0 0 10px; }
-  .row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .buttons .wide { grid-column: span 2; }
   button {
-    flex: 1; border: 0; border-radius: 8px; padding: 9px 8px;
+    border: 0; border-radius: 8px; padding: 9px 8px;
     font: 600 13px system-ui, "Segoe UI", sans-serif; cursor: pointer;
   }
   .primary { background: var(--accent); color: #fff; }
+  .primary:hover { background: #4338ca; }
   .secondary { background: #eef2ff; color: var(--accent); }
+  .secondary:hover { background: #e0e7ff; }
+  .tip { background: #f5f3ff; border-radius: 8px; padding: 8px 10px; color: #4c1d95; font-size: 12px; margin-bottom: 4px; }
   label { display: block; font-weight: 600; margin: 10px 0 4px; }
   input, textarea {
     width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 8px;
@@ -41,10 +45,13 @@
 <body>
   <h1>📸 Snap &amp; Ask</h1>
 
-  <div class="row">
-    <button class="primary" id="snapSend">Snap &amp; send</button>
-    <button class="secondary" id="snapOnly">Snap, I'll type</button>
+  <div class="buttons">
+    <button class="primary" id="snapSend" title="Screenshot what you see and send it with your question">Snap &amp; send</button>
+    <button class="primary" id="snapArea" title="Drag a box around just the part you want">Snap an area</button>
+    <button class="secondary wide" id="snapOnly" title="Screenshot, then type your own question">Snap the screen, I'll type my question</button>
   </div>
+
+  <div class="tip">🖱️ No keys needed: <b>right-click</b> any page → <b>Snap &amp; Ask</b>. Select text or right-click a picture to ask about just that.</div>
 
   <label for="chatUrl">Your study chat link</label>
   <input id="chatUrl" type="url" placeholder="https://chatgpt.com/c/...">
@@ -59,6 +66,7 @@
 
   <div class="keys">
     <div><span>Snap &amp; send</span><kbd id="k1">…</kbd></div>
+    <div><span>Snap an area</span><kbd id="k3">…</kbd></div>
     <div><span>Snap, let me type</span><kbd id="k2">…</kbd></div>
     <div class="hint" style="margin-top:6px"><a id="changeKeys">Change shortcuts</a></div>
   </div>
