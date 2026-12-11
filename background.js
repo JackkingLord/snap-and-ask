@@ -3,11 +3,7 @@
 // or the text you selected) -> hand it to ChatGPT (in a side window next to your
 // page, or in a normal tab).
 
-const DEFAULTS = {
-  chatUrl: "",
-  prompt: "Help me understand this. If there's a question in it, walk me through the answer.",
-  openMode: "side" // "side" = side window, "tab" = switch to a ChatGPT tab
-};
+import { cleanChatUrl, getSettings } from "./settings.js";
 
 // What each shortcut / menu item / popup button does.
 //   kind: "screen" = the whole visible page, "area" = drag a box first,
@@ -20,11 +16,6 @@ const JOBS = {
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function getSettings() {
-  const s = await chrome.storage.sync.get(DEFAULTS);
-  return { ...DEFAULTS, ...s };
-}
 
 function setBadge(text, color) {
   chrome.action.setBadgeText({ text });
@@ -44,13 +35,9 @@ function notify(message) {
   }
 }
 
-function fixUrl(u) {
-  return (u || "").trim().replace("://chat.openai.com", "://chatgpt.com");
-}
-
 // Strip query/hash/trailing slash so links compare cleanly.
 function normalizeUrl(u) {
-  return fixUrl(u).split("#")[0].split("?")[0].replace(/\/+$/, "");
+  return cleanChatUrl(u).split("#")[0].split("?")[0].replace(/\/+$/, "");
 }
 
 // ---------- tab mode ----------
@@ -69,7 +56,7 @@ async function getChatTab(chatUrl, sourceTab) {
     const target = normalizeUrl(chatUrl);
     const match = tabs.find((t) => normalizeUrl(t.url) === target);
     if (match) return match;
-    return createNear(fixUrl(chatUrl));
+    return createNear(cleanChatUrl(chatUrl));
   }
 
   if (tabs.length) {
@@ -91,7 +78,7 @@ async function getSideWindowTab(settings, sourceTab) {
       if (t) {
         if (w.state === "minimized") await chrome.windows.update(w.id, { state: "normal" });
         if (settings.chatUrl && normalizeUrl(t.url) !== normalizeUrl(settings.chatUrl)) {
-          await chrome.tabs.update(t.id, { url: fixUrl(settings.chatUrl) });
+          await chrome.tabs.update(t.id, { url: cleanChatUrl(settings.chatUrl) });
         }
         return chrome.tabs.get(t.id);
       }
@@ -101,7 +88,7 @@ async function getSideWindowTab(settings, sourceTab) {
   }
 
   // Otherwise make one on the right side of the screen your page is on.
-  const url = settings.chatUrl ? fixUrl(settings.chatUrl) : "https://chatgpt.com/";
+  const url = settings.chatUrl ? cleanChatUrl(settings.chatUrl) : "https://chatgpt.com/";
   const main = await chrome.windows.get(sourceTab.windowId);
   const area = await screenAreaFor(main);
   const sideW = Math.max(420, Math.min(680, Math.round(area.width * 0.36)));

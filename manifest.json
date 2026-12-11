@@ -6,7 +6,8 @@
   "permissions": ["activeTab", "storage", "scripting", "notifications", "system.display", "contextMenus"],
   "host_permissions": ["https://chatgpt.com/*"],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "content_scripts": [
     {
