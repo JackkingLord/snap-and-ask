@@ -1,14 +1,10 @@
-const DEFAULTS = {
-  chatUrl: "",
-  prompt: "Help me understand this. If there's a question in it, walk me through the answer.",
-  openMode: "side"
-};
+import { cleanChatUrl, DEFAULTS, getSettings } from "./settings.js";
 
 const $ = (id) => document.getElementById(id);
 let saveTimer;
 
 async function load() {
-  const s = await chrome.storage.sync.get(DEFAULTS);
+  const s = await getSettings();
   $("chatUrl").value = s.chatUrl || "";
   $("prompt").value = s.prompt ?? DEFAULTS.prompt;
   (s.openMode === "tab" ? $("modeTab") : $("modeSide")).checked = true;
@@ -23,7 +19,7 @@ async function load() {
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
-    let chatUrl = $("chatUrl").value.trim().replace("://chat.openai.com", "://chatgpt.com");
+    const chatUrl = cleanChatUrl($("chatUrl").value);
     if (chatUrl && !/^https:\/\/chatgpt\.com\//.test(chatUrl)) {
       $("saved").style.color = "#dc2626";
       $("saved").textContent = "That link should start with https://chatgpt.com/";
